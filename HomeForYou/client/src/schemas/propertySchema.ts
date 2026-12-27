@@ -1,13 +1,14 @@
 import z from "zod";
 
-export const propertyCreationSchema = z.object({
+// What the API accepts, both to create a property and to edit one.
+export const propertyWriteSchema = z.object({
   description: z.string(),
   price: z.number(),
   area: z.number(),
   neighborhood_id: z.number(),
 });
 
-export type PropertyCreationSchema = z.infer<typeof propertyCreationSchema>;
+export type PropertyWriteSchema = z.infer<typeof propertyWriteSchema>;
 
 export const propertySchema = z.object({
   id: z.number(),
@@ -19,3 +20,12 @@ export const propertySchema = z.object({
 });
 
 export type PropertySchema = z.infer<typeof propertySchema>;
+
+export const propertyPageSchema = z.object({
+  items: z.array(propertySchema),
+  total: z.number(),
+  page: z.number(),
+  page_size: z.number(),
+});
+
+export type PropertyPageSchema = z.infer<typeof propertyPageSchema>;

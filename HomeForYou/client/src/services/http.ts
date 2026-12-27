@@ -52,7 +52,7 @@ class HTTPService {
     const requestPath = path.replace(/^\//, "");
     const searchParams = new URLSearchParams(query).toString();
 
-    const reqUrl = `${baseUrl}/${requestPath}?${searchParams}`;
+    const reqUrl = `${baseUrl}/${requestPath}${searchParams && `?${searchParams}`}`;
 
     let res: Response;
     try {
@@ -91,7 +91,8 @@ class HTTPService {
       throw new ServerError();
     }
 
-    const result = (await res.json()) as T;
+    // 204 No Content has no body to parse.
+    const result = (res.status === 204 ? undefined : await res.json()) as T;
     return { result, headers: res.headers };
   }
 }

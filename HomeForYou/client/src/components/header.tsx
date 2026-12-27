@@ -8,12 +8,12 @@ export function Header() {
 
   return (
     <AppBar position="static">
-      <Toolbar sx={{ gap: 1 }}>
+      <Toolbar sx={{ gap: 1, flexWrap: "wrap", py: { xs: 1, sm: 0 } }}>
         <Typography
           variant="h6"
           component={RouterLink}
           to="/"
-          sx={{ flexGrow: 1, color: "inherit", textDecoration: "none" }}
+          sx={{ flexGrow: 1, width: { xs: "100%", sm: "auto" }, color: "inherit", textDecoration: "none" }}
         >
           HomeForYou
         </Typography>
@@ -22,6 +22,9 @@ export function Header() {
           <>
             <Button color="inherit" component={RouterLink} to="/create">
               Post property
+            </Button>
+            <Button color="inherit" component={RouterLink} to="/favorites">
+              Favorites
             </Button>
             <Typography>{user.username}</Typography>
             <Button color="inherit" onClick={() => authService.logout()}>

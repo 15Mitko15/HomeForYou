@@ -34,8 +34,9 @@ The credentials in `docker-compose.yml` are public, so every port is bound to `1
 ## Features
 
 - Registration and login with hashed passwords and signed JWTs
-- Create a property listing with description, price, area and neighbourhood
-- Browse all listings or open one by id
+- Create a property listing with description, price, area and neighbourhood, then edit or delete it. Only the owner can.
+- Search by city, neighbourhood, price and area, with pages. The search is in the URL, so it can be shared.
+- Save favourites, which only you can see
 - Look up cities, the neighbourhoods in each city and the city of a neighbourhood
 - Request validation on both sides, with Pydantic on the API and React Hook Form on the client
 
@@ -47,7 +48,7 @@ cities 1 ── * neighborhoods 1 ── * properties * ── 1 users
                                        └── * favorites * ┘
 ```
 
-City names and usernames and emails are unique. Every property belongs to one neighbourhood and one owner, enforced with foreign keys. Schema changes go through Alembic migrations in `server/migrations`.
+City names, usernames and emails are unique, and a user can favourite a property only once. Deleting a property deletes its favourites. Every property belongs to one neighbourhood and one owner, enforced with foreign keys. Schema changes go through Alembic migrations in `server/migrations`.
 
 ## Project structure
 
@@ -66,9 +67,9 @@ HomeForYou/
 │       └── dependencies.py  the logged-in user, from the token
 └── client/
     └── src/
-        ├── pages/         login, register, home, create property
+        ├── pages/         login, register, home, favourites, create and edit property
         ├── services/      typed API clients
-        ├── contexts/      current user, cities, neighbourhoods, properties
+        ├── contexts/      current user, cities, neighbourhoods, favourites
         └── schemas/       types for requests and responses
 ```
 
@@ -78,6 +79,10 @@ Routes stay thin and call a service, and services own all database access. This 
 
 **Who owns a listing.** The API takes the owner from the verified token, never from the request body. A `user_id` in the body is ignored, so nobody can post as someone else. `get_current_user` also loads the user from the database, so a token for an account that no longer exists stops working.
 
+**Changing a listing.** One function, `_get_owned_property`, finds the listing for both edit and delete. It answers 404 if the listing is missing and 403 if it belongs to someone else. It also locks the row, so a listing can't be deleted halfway through an edit.
+
+**Favourites are private by design.** The routes are under `/users/me`, so there is no user ID in the URL to tamper with. Adding or removing the same favourite twice is safe, because the unique constraint does the work.
+
 **Tokens.** They last one hour, and there are no refresh tokens, so you log in again after that. The server refuses to start without a `JWT_SECRET` of at least 32 characters. An empty default would let anyone forge a token.
 
 **Where the token lives.** The browser keeps it in `localStorage`, which is simple and survives a refresh. The trade-off is that a cross-site scripting bug could read it. An `HttpOnly` cookie would prevent that, but needs CSRF protection.
@@ -86,7 +91,9 @@ Routes stay thin and call a service, and services own all database access. This 
 
 **Conflicts are left to the database.** Registration doesn't look up the email first, because two requests could both pass that check. It inserts the user and turns the unique constraint error into a 409.
 
-**Known limits.** Listing search still runs in the browser, which downloads every listing. There is no rate limit on login.
+**Search runs in PostgreSQL.** A page holds at most 100 listings, and a misspelled filter gets a 422 instead of silently returning everything.
+
+**Known limits.** Pages use `OFFSET`, which gets slower the deeper you go, and the search columns have no indexes yet. There is no rate limit on login.
 
 ## API
 
@@ -94,9 +101,14 @@ Routes stay thin and call a service, and services own all database access. This 
 |---|---|---|
 | POST | `/auth/register` | Create an account |
 | POST | `/auth/login` | Log in and receive a JWT |
-| GET | `/property/` | List all properties |
+| GET | `/property/` | Search properties, with `city_id`, `neighborhood_id`, `min_price`, `max_price`, `min_area`, `max_area`, `page` and `page_size` |
 | GET | `/property/{id}` | Get one property |
-| POST | `/property/add` | Create a property for the logged-in user (needs a token) |
+| POST | `/property/add` | Create a property (token) |
+| PUT | `/property/{id}` | Edit your own property (token) |
+| DELETE | `/property/{id}` | Delete your own property (token) |
+| GET | `/users/me/favorites/` | List your favourites (token) |
+| PUT | `/users/me/favorites/{id}` | Add a favourite (token) |
+| DELETE | `/users/me/favorites/{id}` | Remove a favourite (token) |
 | GET | `/cities/` | List cities |
 | GET | `/neighborhoods/` | List neighbourhoods |
 | GET | `/neighborhoods/{id}/city` | Get the city of a neighbourhood |
@@ -137,12 +149,12 @@ cd HomeForYou/server
 pytest
 ```
 
-Docker must be running, because the tests start a throwaway PostgreSQL and build it with the real migrations. They never touch your own database. They cover expired, forged and missing tokens, posting as another user, duplicate registration, invalid input and the database constraints.
+Docker must be running, because the tests start a throwaway PostgreSQL and build it with the real migrations. They never touch your own database. They cover expired, forged and missing tokens, posting as another user, changing someone else's listing, private favourites, search filters, duplicate registration, invalid input and the database constraints.
 
 GitHub Actions runs the tests, mypy, the linters and the frontend build on every push and pull request.
 
 ## What I would add next
 
-- Edit and delete listings, for the owner only
-- Endpoints to add and remove favourites (the table already exists)
-- Search in the database by city, price and area, with pagination
+- Measure the search with a million listings, then add the indexes it needs
+- Photos for listings
+- A rate limit on login

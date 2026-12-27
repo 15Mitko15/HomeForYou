@@ -1,7 +1,7 @@
 import { CitiesProvider } from "./contexts/citiesContext";
 import { CurrentUserProvider } from "./contexts/CurrentUser";
 import { NeighborhoodsProvider } from "./contexts/neighborhoodContext";
-import { PropertiesProvider } from "./contexts/propertiesContext";
+import { FavoritesProvider } from "./contexts/favoritesContext";
 import Router from "./pages/router";
 
 export function App() {
@@ -9,9 +9,9 @@ export function App() {
     <CurrentUserProvider>
       <CitiesProvider>
         <NeighborhoodsProvider>
-          <PropertiesProvider>
+          <FavoritesProvider>
             <Router />
-          </PropertiesProvider>
+          </FavoritesProvider>
         </NeighborhoodsProvider>
       </CitiesProvider>
     </CurrentUserProvider>

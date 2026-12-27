@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.routes import authRouter, cityRouter, neighborhood, propertyRouter
+from src.routes import authRouter, cityRouter, neighborhood, propertyRouter, userRouter
 
 app = FastAPI(
     title="HomeForYou API",
@@ -26,6 +26,7 @@ app.include_router(authRouter.router)
 app.include_router(propertyRouter.router)
 app.include_router(cityRouter.router)
 app.include_router(neighborhood.router)
+app.include_router(userRouter.router)
 
 
 @app.get("/")

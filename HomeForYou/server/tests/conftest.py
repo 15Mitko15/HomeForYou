@@ -7,12 +7,12 @@ import os
 os.environ["DB_URL"] = "postgresql+asyncpg://unused:unused@127.0.0.1:1/unused"
 os.environ["JWT_SECRET"] = "test-secret-that-is-at-least-32-characters"
 
-# pylint: disable=wrong-import-position,redefined-outer-name
+# pylint: disable=wrong-import-position
 import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TypeVar
+from typing import Any, TypeVar
 
 import pytest
 from alembic import command
@@ -43,6 +43,17 @@ class Account:
 
     id: int
     headers: dict[str, str]
+
+
+def listing(neighborhood_id: int, /, **changes: Any) -> dict[str, Any]:
+    """A valid request body for a listing, with any changes a test needs."""
+    return {
+        "description": "Two rooms near the park",
+        "price": 120_000,
+        "area": 65,
+        "neighborhood_id": neighborhood_id,
+        **changes,
+    }
 
 
 @pytest.fixture(scope="session")

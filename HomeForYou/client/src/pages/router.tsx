@@ -6,6 +6,8 @@ import HomePage from "./home-page";
 import LoginPage from "./login-page";
 import RegisterPage from "./register-page";
 import CreatePropertyPage from "./create-property-page";
+import EditPropertyPage from "./edit-property-page";
+import FavoritesPage from "./favorites-page";
 
 export default function Router() {
   return (
@@ -19,6 +21,8 @@ export default function Router() {
         </Route>
         <Route element={<PrivateOutlet />}>
           <Route path="/create" element={<CreatePropertyPage />} />
+          <Route path="/property/:id/edit" element={<EditPropertyPage />} />
+          <Route path="/favorites" element={<FavoritesPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

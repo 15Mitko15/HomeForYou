@@ -1,44 +1,33 @@
-from typing import List
-
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database import get_db
+from src.dependencies import CurrentUser
+from src.schemas.common import DbId
 from src.schemas.propertySchema import PropertyRead
-from src.schemas.userSchema import UserRead
-from src.services.userService import UserService
+from src.services.favoriteService import FavoriteService
 
-router = APIRouter(prefix="/users", tags=["users"])
-
-
-@router.get("/{user_id}", response_model=UserRead, status_code=status.HTTP_200_OK)
-async def get_user_by_id(user_id: int, db: AsyncSession = Depends(get_db)):
-    """Gets a specific user by their ID."""
-    user_service = UserService(db)
-    user = await user_service.find_by_id(user_id)
-
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"User with id {user_id} not found",
-        )
-    return user
+# Favorites are private. The user always comes from the token, never from the URL.
+router = APIRouter(prefix="/users/me/favorites", tags=["favorites"])
 
 
-@router.get(
-    "/{user_id}/favorites",
-    response_model=List[PropertyRead],
-    status_code=status.HTTP_200_OK,
-)
-async def get_user_favorites(user_id: int, db: AsyncSession = Depends(get_db)):
-    """Gets all favorite properties for a specific user."""
-    user_service = UserService(db)
-    user = await user_service.find_by_id(user_id)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"User with id {user_id} not found",
-        )
+@router.get("/", response_model=list[PropertyRead], status_code=status.HTTP_200_OK)
+async def get_favorites(current_user: CurrentUser, db: AsyncSession = Depends(get_db)):
+    """Gets the favorite properties of the logged-in user."""
+    return await FavoriteService(db).get_favorites(current_user.id)
 
-    favorites = await user_service.get_favorites(user_id)
-    return favorites
+
+@router.put("/{property_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def add_favorite(
+    property_id: DbId, current_user: CurrentUser, db: AsyncSession = Depends(get_db)
+) -> None:
+    """Adds a property to the favorites. It is safe to repeat."""
+    await FavoriteService(db).add_favorite(current_user.id, property_id)
+
+
+@router.delete("/{property_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_favorite(
+    property_id: DbId, current_user: CurrentUser, db: AsyncSession = Depends(get_db)
+) -> None:
+    """Removes a property from the favorites. It is safe to repeat."""
+    await FavoriteService(db).remove_favorite(current_user.id, property_id)

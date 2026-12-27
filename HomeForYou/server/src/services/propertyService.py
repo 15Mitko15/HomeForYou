@@ -2,15 +2,20 @@
 
 from typing import List, Optional
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.errors import UnknownNeighborhoodError
+from src.errors import (
+    ForbiddenError,
+    PropertyNotFoundError,
+    UnknownNeighborhoodError,
+)
 from src.models.favoritesModel import Favorite
+from src.models.neighborhoodsModel import Neighborhood
 from src.models.propertiesModel import Property
 from src.models.usersModel import User
-from src.schemas.propertySchema import PropertyCreate
+from src.schemas.propertySchema import PropertySearch, PropertyWrite
 
 
 class PropertyService:
@@ -27,19 +32,39 @@ class PropertyService:
 
         return result.scalars().first()
 
-    async def get_all_properties(self) -> List[Property]:
-        """Get all properties."""
-        result = await self.db.execute(select(Property))
-        return list(result.scalars().all())
+    async def search(self, search: PropertySearch) -> tuple[list[Property], int]:
+        """Get one page of matching properties, newest first, and the total count."""
+        filters: list[ColumnElement[bool]] = []
+        if search.city_id is not None:
+            filters.append(
+                Property.neighborhood_id.in_(
+                    select(Neighborhood.id).filter(
+                        Neighborhood.city_id == search.city_id
+                    )
+                )
+            )
+        if search.neighborhood_id is not None:
+            filters.append(Property.neighborhood_id == search.neighborhood_id)
+        if search.min_price is not None:
+            filters.append(Property.price >= search.min_price)
+        if search.max_price is not None:
+            filters.append(Property.price <= search.max_price)
+        if search.min_area is not None:
+            filters.append(Property.area >= search.min_area)
+        if search.max_area is not None:
+            filters.append(Property.area <= search.max_area)
 
-    async def get_properties_for_page(
-        self, page: int, page_size: int
-    ) -> List[Property]:
-        """Get properties for a specific page (pagination)."""
-        result = await self.db.execute(
-            select(Property).offset((page - 1) * page_size).limit(page_size)
+        total = await self.db.scalar(
+            select(func.count()).select_from(Property).filter(*filters)
         )
-        return list(result.scalars().all())
+        result = await self.db.execute(
+            select(Property)
+            .filter(*filters)
+            .order_by(Property.id.desc())
+            .offset((search.page - 1) * search.page_size)
+            .limit(search.page_size)
+        )
+        return list(result.scalars().all()), total or 0
 
     async def get_users_that_put_property_in_favorites(
         self, property_id: int
@@ -64,7 +89,7 @@ class PropertyService:
 
     async def add_new_property(
         self,
-        property_data: PropertyCreate,
+        property_data: PropertyWrite,
         owner_id: int,
     ) -> Property:
         """Add a new property to the database."""
@@ -73,6 +98,43 @@ class PropertyService:
             user_id=owner_id,
         )
         self.db.add(new_property)
+        await self._commit()
+
+        return new_property
+
+    async def update_property(
+        self, property_id: int, property_data: PropertyWrite, user_id: int
+    ) -> Property:
+        """Replace the details of a property, if the user owns it."""
+        db_property = await self._get_owned_property(property_id, user_id)
+        for field, value in property_data.model_dump().items():
+            setattr(db_property, field, value)
+        await self._commit()
+
+        return db_property
+
+    async def delete_property(self, property_id: int, user_id: int) -> None:
+        """Delete a property and its favorites, if the user owns it."""
+        db_property = await self._get_owned_property(property_id, user_id)
+        await self.db.delete(db_property)
+        await self.db.commit()
+
+    async def _get_owned_property(self, property_id: int, user_id: int) -> Property:
+        """Find a property that the user is about to change.
+
+        The row stays locked until the commit, so it cannot be deleted in between.
+        """
+        db_property = await self.db.scalar(
+            select(Property).filter(Property.id == property_id).with_for_update()
+        )
+        if db_property is None:
+            raise PropertyNotFoundError(property_id)
+        if db_property.user_id != user_id:
+            raise ForbiddenError("Only the owner can change this property.")
+
+        return db_property
+
+    async def _commit(self) -> None:
         try:
             await self.db.commit()
         except IntegrityError as e:
@@ -80,6 +142,3 @@ class PropertyService:
             if "properties_neighborhood_id_fkey" in str(e.orig):
                 raise UnknownNeighborhoodError() from e
             raise
-        await self.db.refresh(new_property)
-
-        return new_property

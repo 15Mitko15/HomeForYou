@@ -6,19 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.config import settings
-from tests.conftest import Account
+from tests.conftest import Account, listing
 
 SECRET = settings.jwt_secret.get_secret_value()
-
-
-def listing(neighborhood_id: int, /, **changes: Any) -> dict[str, Any]:
-    return {
-        "description": "Two rooms near the park",
-        "price": 120_000,
-        "area": 65,
-        "neighborhood_id": neighborhood_id,
-        **changes,
-    }
 
 
 def token(secret: str = SECRET, algorithm: str = "HS256", **claims: Any) -> str:
@@ -37,7 +27,7 @@ def test_created_listing_belongs_to_the_logged_in_user(
     created = response.json()
     assert created == listing(neighborhood_id, id=created["id"], user_id=alice.id)
     assert created["user_id"] != bob.id
-    assert client.get("/property/").json() == [created]
+    assert client.get("/property/").json()["items"] == [created]
     assert client.get(f"/property/{created['id']}").json() == created
 
 
@@ -89,7 +79,7 @@ def test_creating_a_listing_needs_a_valid_token(
     assert response.status_code == 401
     assert response.json() == {"detail": message}
     assert response.headers["WWW-Authenticate"] == "Bearer"
-    assert client.get("/property/").json() == []
+    assert client.get("/property/").json()["total"] == 0
 
 
 @pytest.mark.parametrize(
@@ -116,10 +106,10 @@ def test_invalid_listing_is_rejected(
     )
 
     assert response.status_code == 422
-    assert client.get("/property/").json() == []
+    assert client.get("/property/").json()["total"] == 0
 
 
-@pytest.mark.parametrize("path", ["/property/", "/neighborhoods/", "/cities/"])
+@pytest.mark.parametrize("path", ["/neighborhoods/", "/cities/"])
 def test_empty_lists_are_not_errors(client: TestClient, path: str) -> None:
     response = client.get(path)
 

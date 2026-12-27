@@ -33,6 +33,13 @@ class ForbiddenError(AppException):
         super().__init__(403, message)
 
 
+class NotFoundError(AppException):
+    """Exception raised for a 404 code."""
+
+    def __init__(self, message: str = "Not found"):
+        super().__init__(404, message)
+
+
 class ConflictError(AppException):
     """Exception raised for a 409 code."""
 
@@ -59,6 +66,13 @@ class UniqueUsernameError(ConflictError):
 
     def __init__(self, message: str = "Username already exists."):
         super().__init__(message)
+
+
+class PropertyNotFoundError(NotFoundError):
+    """Exception raised when a property does not exist."""
+
+    def __init__(self, property_id: int):
+        super().__init__(f"Property with id {property_id} not found")
 
 
 class UnknownNeighborhoodError(UnprocessableError):
