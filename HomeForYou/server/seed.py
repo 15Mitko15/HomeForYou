@@ -45,7 +45,7 @@ async def seed(db: AsyncSession) -> tuple[int, int]:
             await db.flush()
             cities_added += 1
 
-        existing = set(
+        existing: set[str] = set(
             (
                 await db.execute(
                     select(Neighborhood.name).filter(Neighborhood.city_id == city.id)

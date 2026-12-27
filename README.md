@@ -61,7 +61,7 @@ Routes stay thin and call a service, and services own all database access. This 
 | POST | `/auth/login` | Log in and receive a JWT |
 | GET | `/property/` | List all properties |
 | GET | `/property/{id}` | Get one property |
-| POST | `/property/add` | Create a property |
+| POST | `/property/add` | Create a property for the logged-in user (needs a token) |
 | GET | `/cities/` | List cities |
 | GET | `/neighborhoods/` | List neighbourhoods |
 | GET | `/neighborhoods/{id}/city` | Get the city of a neighbourhood |
@@ -78,8 +78,8 @@ You need Python 3.12+, Node 20+ and PostgreSQL 17.
 cd HomeForYou/server
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env              # then fill in your database details and a JWT secret
+pip install -r requirements-dev.txt    # requirements.txt alone is enough to run the app
+cp .env.example .env              # then fill in DB_URL and JWT_SECRET, both are required
 alembic upgrade head
 python seed.py                    # adds cities and neighbourhoods, safe to run again
 uvicorn main:app --reload

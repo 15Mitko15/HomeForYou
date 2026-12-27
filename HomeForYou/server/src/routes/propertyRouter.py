@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, status, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
+from src.dependencies import CurrentUser
+from src.schemas.common import DbId
 from src.schemas.propertySchema import PropertyCreate, PropertyRead
 from src.database import get_db
 from src.services.propertyService import PropertyService
-
 
 # --- Configuration ---
 router = APIRouter(prefix="/property", tags=["property"])
@@ -11,9 +12,14 @@ router = APIRouter(prefix="/property", tags=["property"])
 
 # --- API Endpoints ---
 @router.post("/add", response_model=PropertyRead, status_code=status.HTTP_201_CREATED)
-async def add_property(property: PropertyCreate, db: AsyncSession = Depends(get_db)):
+async def add_property(
+    property: PropertyCreate,
+    current_user: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+):
+    """Creates a property that belongs to the logged-in user."""
     property_service = PropertyService(db)
-    return await property_service.add_new_property(property)
+    return await property_service.add_new_property(property, current_user.id)
 
 
 @router.get("/", response_model=list[PropertyRead], status_code=status.HTTP_200_OK)
@@ -27,7 +33,7 @@ async def get_properties(db: AsyncSession = Depends(get_db)):
     "/{property_id}", response_model=PropertyRead, status_code=status.HTTP_200_OK
 )
 async def get_property_by_id(
-    property_id: int,
+    property_id: DbId,
     db: AsyncSession = Depends(get_db),
 ):
     """Gets a specific property by its unique ID."""

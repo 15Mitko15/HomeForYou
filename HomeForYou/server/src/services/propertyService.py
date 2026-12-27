@@ -64,10 +64,12 @@ class PropertyService:
     async def add_new_property(
         self,
         property_data: PropertyCreate,
+        owner_id: int,
     ) -> Property:
         """Add a new property to the database."""
         new_property = Property(
             **property_data.model_dump(),
+            user_id=owner_id,
         )
         self.db.add(new_property)
         try:

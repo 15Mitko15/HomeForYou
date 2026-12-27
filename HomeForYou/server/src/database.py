@@ -3,7 +3,7 @@
 from typing import AsyncGenerator
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import declarative_base
-from src.config import DB_URL
+from src.config import settings
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
@@ -11,7 +11,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
         yield session
 
 
-engine = create_async_engine(DB_URL, echo=True)
+engine = create_async_engine(settings.db_url, echo=True)
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine, class_=AsyncSession, expire_on_commit=False, autoflush=False

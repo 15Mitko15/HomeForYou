@@ -25,6 +25,7 @@ export default function RegisterPage() {
 
   const { trigger, error } = useAsyncAction(async (data: RegisterUser) => {
     await authService.register(data);
+    await authService.login({ email: data.email, password: data.password });
   });
 
   return (
@@ -56,7 +57,16 @@ export default function RegisterPage() {
               fullWidth
               label="Username"
               margin="normal"
-              {...register("username", { required: "Username is required" })}
+              {...register("username", {
+                required: "Username is required",
+                validate: (value) =>
+                  value.trim().length >= 3 ||
+                  "Username must be at least 3 characters",
+                maxLength: {
+                  value: 50,
+                  message: "Username must be at most 50 characters",
+                },
+              })}
               error={!!errors.username}
               helperText={errors.username?.message}
             />
@@ -74,9 +84,18 @@ export default function RegisterPage() {
               label="Password"
               type="password"
               margin="normal"
-              {...register("password", { required: "Password is required" })}
-              error={!!errors.username}
-              helperText={errors.username?.message}
+              {...register("password", {
+                required: "Password is required",
+                minLength: {
+                  value: 8,
+                  message: "Password must be at least 8 characters",
+                },
+                validate: (value) =>
+                  new TextEncoder().encode(value).length <= 72 ||
+                  "Password is too long",
+              })}
+              error={!!errors.password}
+              helperText={errors.password?.message}
             />
 
             <Button

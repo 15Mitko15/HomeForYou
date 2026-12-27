@@ -9,20 +9,17 @@ import {
   Typography,
 } from "@mui/material";
 import { Controller, useForm } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
 import { useAsyncAction } from "../hooks/useAsyncAction";
 import { PropertyCreationSchema } from "../schemas/propertySchema";
 import { ErrorContainer } from "../components/errorContainer";
 import { propertyService } from "../services/proprty";
-import { useCurrentUser } from "../contexts/CurrentUser";
 import { useCities } from "../contexts/citiesContext";
 import { useNeighborhoods } from "../contexts/neighborhoodContex";
-import { AuthError } from "../errors";
+import { useProperties } from "../contexts/propertiesContext";
 
 // The city only narrows down the neighborhoods, so it is not sent to the API.
-type CreatePropertyForm = Omit<
-  PropertyCreationSchema,
-  "user_id" | "neighborhood_id"
-> & {
+type CreatePropertyForm = Omit<PropertyCreationSchema, "neighborhood_id"> & {
   city_id: number | "";
   neighborhood_id: number | "";
 };
@@ -39,21 +36,19 @@ export default function CreatePropertyPage() {
     defaultValues: { city_id: "", neighborhood_id: "" },
   });
 
-  const user = useCurrentUser();
+  const navigate = useNavigate();
+  const { reload } = useProperties();
 
   const { trigger, error, loading } = useAsyncAction(
     async ({ description, price, area, neighborhood_id }: CreatePropertyForm) => {
-      if (!user) {
-        throw new AuthError();
-      }
-
       await propertyService.createNewProperty({
         description,
         price,
         area,
         neighborhood_id: Number(neighborhood_id),
-        user_id: user.userId,
       });
+      reload();
+      navigate("/");
     }
   );
 
@@ -93,6 +88,12 @@ export default function CreatePropertyPage() {
               margin="normal"
               {...register("description", {
                 required: "Description is required",
+                validate: (value) =>
+                  !!value.trim() || "Description is required",
+                maxLength: {
+                  value: 2000,
+                  message: "Description must be at most 2000 characters",
+                },
               })}
               error={!!errors.description}
               helperText={errors.description?.message}
@@ -107,6 +108,7 @@ export default function CreatePropertyPage() {
                 valueAsNumber: true,
                 required: "Price is required",
                 min: { value: 1, message: "Price must be greater than 0" },
+                max: { value: 1_000_000_000, message: "Price is too high" },
               })}
               error={!!errors.price}
               helperText={errors.price?.message}
@@ -121,6 +123,7 @@ export default function CreatePropertyPage() {
                 valueAsNumber: true,
                 required: "Area is required",
                 min: { value: 1, message: "Area must be greater than 0" },
+                max: { value: 1_000_000, message: "Area is too large" },
               })}
               error={!!errors.area}
               helperText={errors.area?.message}
@@ -193,13 +196,7 @@ export default function CreatePropertyPage() {
             </Button>
 
             {!!error && (
-              <ErrorContainer
-                message={
-                  error instanceof AuthError
-                    ? "Please log in to post a property."
-                    : "Something went wrong while creating the property."
-                }
-              />
+              <ErrorContainer message="Something went wrong while creating the property." />
             )}
           </form>
         </CardContent>

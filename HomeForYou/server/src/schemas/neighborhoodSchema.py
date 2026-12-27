@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class NeighborhoodBase(BaseModel):
@@ -7,7 +7,6 @@ class NeighborhoodBase(BaseModel):
 
 
 class NeighborhoodRead(NeighborhoodBase):
-    id: int
+    model_config = ConfigDict(from_attributes=True)
 
-    class Config:
-        from_attributes = True
+    id: int
