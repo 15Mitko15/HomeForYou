@@ -1,7 +1,7 @@
 """Property model"""
 
 from sqlalchemy.orm import relationship
-from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy import CheckConstraint, Column, Integer, String, ForeignKey
 from src.database import Base
 
 
@@ -9,6 +9,10 @@ class Property(Base):
     """Property model"""
 
     __tablename__ = "properties"
+    __table_args__ = (
+        CheckConstraint("price > 0", name="ck_properties_price_positive"),
+        CheckConstraint("area > 0", name="ck_properties_area_positive"),
+    )
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     description = Column(String, nullable=False)

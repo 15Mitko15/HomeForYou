@@ -66,8 +66,8 @@ export default function LoginPage() {
               type="password"
               margin="normal"
               {...register("password", { required: "Password is required" })}
-              error={!!errors.email}
-              helperText={errors.email?.message}
+              error={!!errors.password}
+              helperText={errors.password?.message}
             />
 
             <Button

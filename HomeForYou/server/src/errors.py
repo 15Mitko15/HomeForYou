@@ -6,8 +6,10 @@ from fastapi import HTTPException
 class AppException(HTTPException):
     """An default app exception"""
 
-    def __init__(self, status_code: int, message: str):
-        super().__init__(status_code=status_code, detail=message)
+    def __init__(
+        self, status_code: int, message: str, headers: dict[str, str] | None = None
+    ):
+        super().__init__(status_code=status_code, detail=message, headers=headers)
 
 
 class BadError(AppException):
@@ -21,7 +23,7 @@ class UnauthorizedError(AppException):
     """Exception raised for a 401 code."""
 
     def __init__(self, message: str = "Unauthorized"):
-        super().__init__(401, message)
+        super().__init__(401, message, headers={"WWW-Authenticate": "Bearer"})
 
 
 class ForbiddenError(AppException):

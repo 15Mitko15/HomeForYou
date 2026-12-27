@@ -1,14 +1,25 @@
-"""Config file"""
+"""Application settings, read from the environment or server/.env"""
 
-import os
-from dotenv import load_dotenv
+from datetime import timedelta
+from pathlib import Path
 
-load_dotenv()
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-DB_NAME = os.getenv("DB_NAME")
-DB_USER = os.getenv("DB_USER")
-DB_PASS = os.getenv("DB_PASS")
-DB_HOST = os.getenv("DB_HOST")
-DB_PORT = os.getenv("DB_PORT")
-DB_URL = os.getenv("DB_URL") or ""
-JWT_SECRET = os.getenv("JWT_SECRET") or ""
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+
+
+class Settings(BaseSettings):
+    """The app refuses to start when a required setting is missing or invalid."""
+
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE, extra="ignore", hide_input_in_errors=True
+    )
+
+    db_url: str = Field(min_length=1)
+    # HS256 needs a key of at least 32 bytes (RFC 7518, section 3.2).
+    jwt_secret: SecretStr = Field(min_length=32)
+    jwt_lifetime: timedelta = timedelta(hours=1)
+
+
+settings = Settings()  # type: ignore[call-arg]  # values come from the environment

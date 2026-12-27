@@ -13,8 +13,9 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from src.config import DB_URL
+from src.config import settings
 from src.database import Base
+import src.models  # noqa: F401  # registers every table on Base.metadata
 
 # pylint: disable=no-member
 # This is the Alembic Config object
@@ -43,7 +44,7 @@ def do_run_migrations(connection):  # type: ignore
 
 def run_migrations_offline():
     """Run migrations in 'offline' mode."""
-    url = DB_URL.replace("+asyncpg", "")  # Use sync URL format
+    url = settings.db_url.replace("+asyncpg", "")  # Use sync URL format
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -57,7 +58,7 @@ def run_migrations_offline():
 
 def run_migrations_online():
     """Run migrations in 'online' (async) mode."""
-    connectable = create_async_engine(DB_URL)
+    connectable = create_async_engine(settings.db_url)
 
     async def run_async_migrations():
         async with connectable.connect() as connection:

@@ -5,7 +5,6 @@ const propertyCreationSchema = z.object({
   price: z.number(),
   area: z.number(),
   neighborhood_id: z.number(),
-  user_id: z.number(),
 });
 
 export type PropertyCreationSchema = z.infer<typeof propertyCreationSchema>;

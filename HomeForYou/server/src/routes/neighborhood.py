@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 
 from src.database import get_db
+from src.schemas.common import DbId
 from src.schemas.neighborhoodSchema import NeighborhoodRead
 from src.services.neighborhoodService import NeighborhoodService
 from src.schemas.propertySchema import PropertyRead
@@ -16,7 +17,7 @@ router = APIRouter(prefix="/neighborhoods", tags=["neighborhoods"])
     response_model=List[PropertyRead],
     status_code=status.HTTP_200_OK,
 )
-async def get_properties_in_neighborhood(id: int, db: AsyncSession = Depends(get_db)):
+async def get_properties_in_neighborhood(id: DbId, db: AsyncSession = Depends(get_db)):
     """Gets all properties located in a specific neighborhood."""
     neighborhood_service = NeighborhoodService(db)
     properties = await neighborhood_service.get_properties_by_neighborhood(id)
@@ -30,7 +31,7 @@ async def get_properties_in_neighborhood(id: int, db: AsyncSession = Depends(get
 
 
 @router.get("/{id}/city", response_model=CityRead, status_code=status.HTTP_200_OK)
-async def get_city_of_neighborhood(id: int, db: AsyncSession = Depends(get_db)):
+async def get_city_of_neighborhood(id: DbId, db: AsyncSession = Depends(get_db)):
     """Gets the city that a specific neighborhood belongs to."""
     neighborhood_service = NeighborhoodService(db)
     city = await neighborhood_service.get_neighborhood_city(id)

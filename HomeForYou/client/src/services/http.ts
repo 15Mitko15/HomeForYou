@@ -59,7 +59,7 @@ class HTTPService {
       res = await fetch(reqUrl, {
         method,
         headers: {
-          ...(token ? { Authorization: token } : {}),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...(body ? { "Content-Type": "application/json" } : {}),
           ...headers,
         },

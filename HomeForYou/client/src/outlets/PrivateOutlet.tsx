@@ -4,7 +4,9 @@ import { useCurrentUser } from "../contexts/CurrentUser";
 function NavigateToLogin() {
   const location = useLocation();
 
-  return <Navigate to="/login" state={{ location: location.pathname }} />;
+  return (
+    <Navigate to="/login" state={{ location: location.pathname }} replace />
+  );
 }
 
 export function PrivateOutlet() {
