@@ -4,7 +4,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardMedia,
   Container,
   MenuItem,
   Table,
@@ -13,10 +12,10 @@ import {
   TableRow,
   TextField,
   Typography,
-  CircularProgress,
 } from "@mui/material";
+import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import { makeStyles } from "../components/make-styles";
-import { useNeighborhoods } from "../contexts/neighborhoodContex";
+import { useNeighborhoods } from "../contexts/neighborhoodContext";
 import { useCities } from "../contexts/citiesContext";
 import { useState, useMemo } from "react";
 import { HomeSchema } from "../schemas/homeSchemas";
@@ -45,6 +44,14 @@ const styles = makeStyles({
     py: 6,
     maxWidth: 900,
     mx: "auto",
+  },
+  imagePlaceholder: {
+    height: 150,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    color: "text.secondary",
+    backgroundColor: "background.default",
   },
   noBorderCell: {
     borderBottom: "none",
@@ -143,7 +150,9 @@ export default function HomePage() {
                       variant="contained"
                       type="submit"
                       sx={{ height: "100%" }}
-                    />
+                    >
+                      Search
+                    </Button>
                   </TableCell>
                 </TableRow>
               </TableBody>
@@ -167,19 +176,16 @@ export default function HomePage() {
               <TableRow key={property.id}>
                 <TableCell sx={{ ...styles.noBorderCell, width: "250px" }}>
                   <Card>
-                    <CardMedia
-                      component="img"
-                      height="150"
-                      image={"https://via.placeholder.com/400x250"}
-                      alt={property.description}
-                    />
+                    <Box sx={styles.imagePlaceholder}>
+                      <HomeOutlinedIcon sx={{ fontSize: 64 }} />
+                    </Box>
                   </Card>
                 </TableCell>
                 <TableCell sx={styles.noBorderCell}>
                   <CardContent>
                     <Typography variant="h6">{property.description}</Typography>
                     <Typography variant="body2" color="text.secondary">
-                      ${property.price}
+                      ${property.price.toLocaleString("en-US")} · {property.area} m²
                     </Typography>
                   </CardContent>
                 </TableCell>

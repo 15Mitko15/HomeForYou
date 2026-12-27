@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     )
 
     db_url: str = Field(min_length=1)
+    # Logs every SQL query. Useful when debugging, too noisy otherwise.
+    db_echo: bool = False
     # HS256 needs a key of at least 32 bytes (RFC 7518, section 3.2).
     jwt_secret: SecretStr = Field(min_length=32)
     jwt_lifetime: timedelta = timedelta(hours=1)

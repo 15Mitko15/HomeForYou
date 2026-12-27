@@ -1,7 +1,8 @@
 """City model"""
 
-from sqlalchemy.orm import relationship
 from sqlalchemy import Column, Integer, String
+from sqlalchemy.orm import relationship
+
 from src.database import Base
 
 

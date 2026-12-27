@@ -13,9 +13,9 @@ import { useNavigate } from "react-router-dom";
 import { useAsyncAction } from "../hooks/useAsyncAction";
 import { PropertyCreationSchema } from "../schemas/propertySchema";
 import { ErrorContainer } from "../components/errorContainer";
-import { propertyService } from "../services/proprty";
+import { propertyService } from "../services/property";
 import { useCities } from "../contexts/citiesContext";
-import { useNeighborhoods } from "../contexts/neighborhoodContex";
+import { useNeighborhoods } from "../contexts/neighborhoodContext";
 import { useProperties } from "../contexts/propertiesContext";
 
 // The city only narrows down the neighborhoods, so it is not sent to the API.

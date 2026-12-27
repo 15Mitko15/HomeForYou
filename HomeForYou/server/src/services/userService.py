@@ -1,10 +1,11 @@
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
-from src.models.usersModel import User
-from src.models.propertiesModel import Property
-from src.models.favoritesModel import Favorite
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.errors import UniqueEmailError, UniqueUsernameError
+from src.models.favoritesModel import Favorite
+from src.models.propertiesModel import Property
+from src.models.usersModel import User
 from src.services.hashService import Hash
 
 

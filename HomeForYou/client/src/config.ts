@@ -1,9 +1,8 @@
-// TODO: MAKE THOSE ENV VARIABLES!!!
 export const config = {
   server: {
-    baseUrl: "http://localhost:8000",
+    baseUrl: import.meta.env.VITE_API_URL ?? "http://localhost:8000",
   },
   storage: {
-    user: "import.meta.env.VITE_LOCAL_STORAGE_USER",
+    user: import.meta.env.VITE_LOCAL_STORAGE_USER ?? "homeforyou_token",
   },
 };

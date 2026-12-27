@@ -1,6 +1,6 @@
 import z from "zod";
 
-const registerUser = z.object({
+export const registerUser = z.object({
   username: z.string(),
   email: z.email(),
   password: z.string(),
@@ -8,7 +8,7 @@ const registerUser = z.object({
 
 export type RegisterUser = z.infer<typeof registerUser>;
 
-const logUser = z.object({
+export const logUser = z.object({
   email: z.email(),
   password: z.string(),
 });

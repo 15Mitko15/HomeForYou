@@ -1,6 +1,24 @@
 # HomeForYou
 
+[![CI](https://github.com/15Mitko15/HomeForYou/actions/workflows/ci.yml/badge.svg)](https://github.com/15Mitko15/HomeForYou/actions/workflows/ci.yml)
+
 A property listing app. Users register, post properties in a city and neighbourhood, and browse what others have listed. The backend is a typed FastAPI service on PostgreSQL. The frontend is React with TypeScript.
+
+| Listings | Post a property |
+|---|---|
+| ![Home page with listings](screenshots/home.png) | ![Form for posting a property](screenshots/create-listing.png) |
+
+## Quick start
+
+You need Docker. This starts the database, API and frontend, and adds seed data:
+
+```bash
+docker compose up --build
+```
+
+Open <http://localhost:5173> and log in as `demo@example.com` with the password `demo-password`, or register your own account. `docker compose down -v` stops everything and deletes the data.
+
+The credentials in `docker-compose.yml` are public, so every port is bound to `127.0.0.1`. Don't use that file for a real deployment.
 
 ## Stack
 
@@ -9,8 +27,9 @@ A property listing app. Users register, post properties in a city and neighbourh
 | API | Python, FastAPI, Pydantic |
 | Data | PostgreSQL, async SQLAlchemy (asyncpg), Alembic migrations |
 | Auth | JWT (HS256, 1 hour expiry), bcrypt password hashing |
-| Frontend | React 19, TypeScript, Vite, MUI, React Hook Form, Zod |
-| Code quality | mypy, pylint, black, isort, ESLint |
+| Frontend | React 19, TypeScript, Vite, MUI, React Hook Form |
+| Tests | pytest and Testcontainers, against a real PostgreSQL |
+| Code quality | mypy, pylint, black, isort, ESLint, GitHub Actions |
 
 ## Features
 
@@ -18,7 +37,7 @@ A property listing app. Users register, post properties in a city and neighbourh
 - Create a property listing with description, price, area and neighbourhood
 - Browse all listings or open one by id
 - Look up cities, the neighbourhoods in each city and the city of a neighbourhood
-- Request validation on both sides, with Pydantic on the API and Zod on the client
+- Request validation on both sides, with Pydantic on the API and React Hook Form on the client
 
 ## Data model
 
@@ -36,22 +55,38 @@ City names and usernames and emails are unique. Every property belongs to one ne
 HomeForYou/
 ├── server/
 │   ├── main.py            FastAPI app, CORS and router registration
+│   ├── seed.py            cities, neighbourhoods and optional demo data
 │   ├── migrations/        Alembic migrations
+│   ├── tests/             pytest tests
 │   └── src/
 │       ├── routes/        HTTP layer, one router per resource
 │       ├── services/      business logic and database access
 │       ├── models/        SQLAlchemy models
 │       ├── schemas/       Pydantic request and response models
-│       └── middlewares/   shared error handling
+│       └── dependencies.py  the logged-in user, from the token
 └── client/
     └── src/
         ├── pages/         login, register, home, create property
         ├── services/      typed API clients
         ├── contexts/      current user, cities, neighbourhoods, properties
-        └── schemas/       Zod form schemas
+        └── schemas/       types for requests and responses
 ```
 
 Routes stay thin and call a service, and services own all database access. This keeps the HTTP code separate from the logic underneath it.
+
+## Design
+
+**Who owns a listing.** The API takes the owner from the verified token, never from the request body. A `user_id` in the body is ignored, so nobody can post as someone else. `get_current_user` also loads the user from the database, so a token for an account that no longer exists stops working.
+
+**Tokens.** They last one hour, and there are no refresh tokens, so you log in again after that. The server refuses to start without a `JWT_SECRET` of at least 32 characters. An empty default would let anyone forge a token.
+
+**Where the token lives.** The browser keeps it in `localStorage`, which is simple and survives a refresh. The trade-off is that a cross-site scripting bug could read it. An `HttpOnly` cookie would prevent that, but needs CSRF protection.
+
+**Validation happens twice.** Pydantic rejects bad input with a clear message, and `CHECK` constraints in PostgreSQL reject it even if the API has a bug.
+
+**Conflicts are left to the database.** Registration doesn't look up the email first, because two requests could both pass that check. It inserts the user and turns the unique constraint error into a 409.
+
+**Known limits.** Listing search still runs in the browser, which downloads every listing. There is no rate limit on login.
 
 ## API
 
@@ -68,9 +103,9 @@ Routes stay thin and call a service, and services own all database access. This 
 
 With the server running, interactive docs are at `http://localhost:8000/docs`.
 
-## Running locally
+## Running without Docker
 
-You need Python 3.12+, Node 20+ and PostgreSQL 17.
+You need Python 3.12+, Node 20.19+ and PostgreSQL 17.
 
 **Backend**
 
@@ -95,9 +130,19 @@ npm run dev
 
 The app runs at `http://localhost:5173` and talks to the API on port 8000.
 
+## Tests
+
+```bash
+cd HomeForYou/server
+pytest
+```
+
+Docker must be running, because the tests start a throwaway PostgreSQL and build it with the real migrations. They never touch your own database. They cover expired, forged and missing tokens, posting as another user, duplicate registration, invalid input and the database constraints.
+
+GitHub Actions runs the tests, mypy, the linters and the frontend build on every push and pull request.
+
 ## What I would add next
 
-- pytest coverage for auth and property creation
+- Edit and delete listings, for the owner only
 - Endpoints to add and remove favourites (the table already exists)
-- Filtering listings by city, price and area
-- Docker Compose for the database and API
+- Search in the database by city, price and area, with pagination

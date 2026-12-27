@@ -1,0 +1,60 @@
+# Starts the whole app for local use: docker compose up --build
+# Every port is bound to 127.0.0.1, because the credentials below are public.
+name: homeforyou
+
+x-server: &server
+  build: HomeForYou/server
+  environment:
+    DB_URL: postgresql+asyncpg://homeforyou:homeforyou@db:5432/homeforyou
+    JWT_SECRET: local-development-secret-never-use-in-production
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: homeforyou
+      POSTGRES_PASSWORD: homeforyou
+      POSTGRES_DB: homeforyou
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U homeforyou -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  # Runs once: applies the migrations and adds the seed data, then exits.
+  setup:
+    <<: *server
+    command: sh -c "alembic upgrade head && python seed.py --demo"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *server
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/")
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  client:
+    build: HomeForYou/client
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:

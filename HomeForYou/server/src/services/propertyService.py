@@ -1,14 +1,15 @@
 """Service for handling property-related operations."""
 
+from typing import List, Optional
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.errors import UnknownNeighborhoodError
 from src.models.favoritesModel import Favorite
 from src.models.propertiesModel import Property
 from src.models.usersModel import User
-from typing import List, Optional
-
-from src.errors import UnknownNeighborhoodError
 from src.schemas.propertySchema import PropertyCreate
 
 

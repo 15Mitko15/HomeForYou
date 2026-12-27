@@ -1,18 +1,17 @@
 """Initial migration
 
-Revision ID: <your_revision_id>
+Revision ID: cecd66d7f128
 Revises:
-Create Date: <your_create_date>
+Create Date: 2025-02-08
 
 """
 
 from typing import Sequence, Union
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
-
-revision: str = "<your_revision_id>"
+revision: str = "cecd66d7f128"
 down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

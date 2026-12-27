@@ -10,12 +10,13 @@ sys.path.insert(
 
 import asyncio
 from logging.config import fileConfig
+
 from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
+import src.models  # noqa: F401  # registers every table on Base.metadata
 from src.config import settings
 from src.database import Base
-import src.models  # noqa: F401  # registers every table on Base.metadata
 
 # pylint: disable=no-member
 # This is the Alembic Config object

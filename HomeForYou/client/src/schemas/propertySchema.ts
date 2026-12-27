@@ -1,6 +1,6 @@
 import z from "zod";
 
-const propertyCreationSchema = z.object({
+export const propertyCreationSchema = z.object({
   description: z.string(),
   price: z.number(),
   area: z.number(),
@@ -9,7 +9,7 @@ const propertyCreationSchema = z.object({
 
 export type PropertyCreationSchema = z.infer<typeof propertyCreationSchema>;
 
-const propertySchema = z.object({
+export const propertySchema = z.object({
   id: z.number(),
   description: z.string(),
   price: z.number(),

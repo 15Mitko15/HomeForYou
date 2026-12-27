@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, ReactNode } from "react";
-import { propertyService } from "../services/proprty";
+import { propertyService } from "../services/property";
 import { useAsync } from "../hooks/useAsync";
 import { PropertySchema } from "../schemas/propertySchema";
 

@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.database import get_db
 from src.dependencies import CurrentUser
 from src.schemas.common import DbId
 from src.schemas.propertySchema import PropertyCreate, PropertyRead
-from src.database import get_db
 from src.services.propertyService import PropertyService
 
 # --- Configuration ---

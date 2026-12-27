@@ -1,0 +1,27 @@
+[tool.isort]
+profile = "black"
+extend_skip = ["venv"]
+
+[tool.black]
+extend-exclude = "/venv/"
+
+[tool.pylint.main]
+source-roots = ["."]
+ignore = ["venv"]
+
+[tool.pylint."messages control"]
+# Module names are camelCase and routes describe themselves, by project convention.
+disable = [
+    "invalid-name",
+    "missing-module-docstring",
+    "missing-class-docstring",
+    "missing-function-docstring",
+    "too-few-public-methods",
+    "duplicate-code",
+    "too-many-arguments",
+    "too-many-positional-arguments",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

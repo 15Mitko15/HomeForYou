@@ -1,5 +1,4 @@
 import {
-  Box,
   Button,
   Card,
   CardContent,
@@ -8,7 +7,7 @@ import {
   Typography,
   Link,
 } from "@mui/material";
-import { useForm, SubmitHandler } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { Link as RouterLink } from "react-router-dom";
 import { RegisterUser } from "../schemas/userSchemas";
 import { authService } from "../services/auth";

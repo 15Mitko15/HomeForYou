@@ -1,10 +1,8 @@
 import { CitiesProvider } from "./contexts/citiesContext";
 import { CurrentUserProvider } from "./contexts/CurrentUser";
-import { NeighborhoodsProvider } from "./contexts/neighborhoodContex";
+import { NeighborhoodsProvider } from "./contexts/neighborhoodContext";
 import { PropertiesProvider } from "./contexts/propertiesContext";
-import Router from "./pages/rauter";
-
-import { BrowserRouter } from "react-router-dom";
+import Router from "./pages/router";
 
 export function App() {
   return (

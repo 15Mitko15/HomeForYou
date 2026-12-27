@@ -1,11 +1,13 @@
 """Service for handling city-related operations."""
 
+from typing import List, Optional
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.models.citiesModel import City
 from src.models.neighborhoodsModel import Neighborhood
 from src.models.propertiesModel import Property
-from src.models.citiesModel import City
-from typing import List, Optional
 
 
 class CityService:

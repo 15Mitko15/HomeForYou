@@ -1,11 +1,12 @@
-from fastapi import APIRouter, Depends, status, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.database import get_db
-from src.services.userService import UserService
-from src.schemas.userSchema import UserRead
 from src.schemas.propertySchema import PropertyRead
+from src.schemas.userSchema import UserRead
+from src.services.userService import UserService
 
 router = APIRouter(prefix="/users", tags=["users"])
 

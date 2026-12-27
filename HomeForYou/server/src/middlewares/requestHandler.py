@@ -1,8 +1,9 @@
 """A decorator for handling requests and errors"""
 
 from functools import wraps
-from typing import Callable, Any, Awaitable
-from fastapi import Request, HTTPException
+from typing import Any, Awaitable, Callable
+
+from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 

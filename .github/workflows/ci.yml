@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: HomeForYou/server
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: HomeForYou/server/requirements*.txt
+
+      - run: pip install -r requirements-dev.txt
+      - run: black --check .
+      - run: isort --check .
+      - run: pylint main.py seed.py src tests
+      - run: mypy .
+      # The tests start their own PostgreSQL with Testcontainers.
+      - run: pytest
+
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: HomeForYou/client
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: HomeForYou/client/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

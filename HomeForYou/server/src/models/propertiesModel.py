@@ -1,7 +1,8 @@
 """Property model"""
 
+from sqlalchemy import CheckConstraint, Column, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
-from sqlalchemy import CheckConstraint, Column, Integer, String, ForeignKey
+
 from src.database import Base
 
 
