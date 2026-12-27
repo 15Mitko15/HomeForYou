@@ -28,7 +28,7 @@ export function useCurrentUser() {
 
 export function CurrentUserProvider({ children }: CurrentUserProviderProps) {
   const [user, setUser] = useState<Omit<User, "password" | "email"> | null>(
-    null
+    () => userInfoService.initialUser
   );
 
   useEffect(() => {

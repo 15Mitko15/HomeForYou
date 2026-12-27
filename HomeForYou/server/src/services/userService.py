@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from src.models.usersModel import User
 from src.models.propertiesModel import Property
 from src.models.favoritesModel import Favorite
-from src.errors import UniqueEmailError
+from src.errors import UniqueEmailError, UniqueUsernameError
 from src.services.hashService import Hash
 
 
@@ -30,7 +30,9 @@ class UserService:
         except IntegrityError as e:
             await self.db.rollback()
             if "users_email_key" in str(e.orig):
-                raise UniqueEmailError("Email already exists.") from e
+                raise UniqueEmailError() from e
+            if "users_username_key" in str(e.orig):
+                raise UniqueUsernameError() from e
             raise
 
     async def login(self, email: str, password: str) -> User | None:

@@ -81,6 +81,7 @@ source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env              # then fill in your database details and a JWT secret
 alembic upgrade head
+python seed.py                    # adds cities and neighbourhoods, safe to run again
 uvicorn main:app --reload
 ```
 

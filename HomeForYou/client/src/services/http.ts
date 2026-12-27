@@ -2,6 +2,7 @@ import { config } from "../config";
 import {
   AuthError,
   BadRequestError,
+  ConflictError,
   HTTPError,
   NotFoundError,
   ServerError,
@@ -82,6 +83,10 @@ class HTTPService {
       }
       if (res.status === 404) {
         throw new NotFoundError();
+      }
+      if (res.status === 409) {
+        const data = await res.json();
+        throw new ConflictError(data.detail);
       }
       throw new ServerError();
     }

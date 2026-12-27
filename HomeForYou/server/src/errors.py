@@ -31,9 +31,36 @@ class ForbiddenError(AppException):
         super().__init__(403, message)
 
 
-class UniqueEmailError(Exception):
+class ConflictError(AppException):
+    """Exception raised for a 409 code."""
+
+    def __init__(self, message: str = "Conflict"):
+        super().__init__(409, message)
+
+
+class UnprocessableError(AppException):
+    """Exception raised for a 422 code."""
+
+    def __init__(self, message: str = "Unprocessable request"):
+        super().__init__(422, message)
+
+
+class UniqueEmailError(ConflictError):
     """Exception raised when a user tries to register with an email that already exists."""
 
-    def __init__(self, message: str = "Email already exists.") -> None:
-        self.message: str = message
-        super().__init__(self.message)
+    def __init__(self, message: str = "Email already exists."):
+        super().__init__(message)
+
+
+class UniqueUsernameError(ConflictError):
+    """Exception raised when a user tries to register with a username that already exists."""
+
+    def __init__(self, message: str = "Username already exists."):
+        super().__init__(message)
+
+
+class UnknownNeighborhoodError(UnprocessableError):
+    """Exception raised when a property points to a neighborhood that does not exist."""
+
+    def __init__(self, message: str = "Neighborhood does not exist."):
+        super().__init__(message)

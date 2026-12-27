@@ -1,12 +1,14 @@
 """Service for handling property-related operations."""
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.models.favoritesModel import Favorite
 from src.models.propertiesModel import Property
 from src.models.usersModel import User
 from typing import List, Optional
 
+from src.errors import UnknownNeighborhoodError
 from src.schemas.propertySchema import PropertyCreate
 
 
@@ -68,7 +70,13 @@ class PropertyService:
             **property_data.model_dump(),
         )
         self.db.add(new_property)
-        await self.db.commit()
+        try:
+            await self.db.commit()
+        except IntegrityError as e:
+            await self.db.rollback()
+            if "properties_neighborhood_id_fkey" in str(e.orig):
+                raise UnknownNeighborhoodError() from e
+            raise
         await self.db.refresh(new_property)
 
         return new_property

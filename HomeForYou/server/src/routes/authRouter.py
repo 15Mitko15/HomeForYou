@@ -44,7 +44,9 @@ async def login(user: UserLogin, db: AsyncSession = Depends(get_db)) -> JSONResp
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password"
         )
 
-    access_token: str = create_access_token(data={"sub": str(db_user.id)})
+    access_token: str = create_access_token(
+        data={"sub": str(db_user.id), "username": db_user.username}
+    )
 
     response = JSONResponse(content={"message": "Login successful"})
 

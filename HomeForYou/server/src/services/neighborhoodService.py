@@ -21,7 +21,7 @@ class NeighborhoodService:
         )
         return result.scalars().first()
 
-    async def get_all_neighborhoods(self) -> Optional[List[Neighborhood]]:
+    async def get_all_neighborhoods(self) -> List[Neighborhood]:
         """Find all neighborhoods."""
 
         result = await self.db.execute(select(Neighborhood))
