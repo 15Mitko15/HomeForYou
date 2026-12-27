@@ -14,6 +14,7 @@ import { RegisterUser } from "../schemas/userSchemas";
 import { authService } from "../services/auth";
 import { useAsyncAction } from "../hooks/useAsyncAction";
 import { ErrorContainer } from "../components/errorContainer";
+import { ConflictError } from "../errors";
 
 export default function RegisterPage() {
   const {
@@ -88,7 +89,13 @@ export default function RegisterPage() {
             </Button>
 
             {!!error && (
-              <ErrorContainer message="Something went wrong. Please try again." />
+              <ErrorContainer
+                message={
+                  error instanceof ConflictError
+                    ? error.message
+                    : "Something went wrong. Please try again."
+                }
+              />
             )}
           </form>
 

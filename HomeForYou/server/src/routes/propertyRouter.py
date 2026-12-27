@@ -20,15 +20,7 @@ async def add_property(property: PropertyCreate, db: AsyncSession = Depends(get_
 async def get_properties(db: AsyncSession = Depends(get_db)):
     """Gets all properties."""
     property_service = PropertyService(db)
-    db_property = await property_service.get_all_properties()
-
-    if not db_property:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Something went wrong.",
-        )
-
-    return db_property
+    return await property_service.get_all_properties()
 
 
 @router.get(

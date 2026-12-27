@@ -47,12 +47,4 @@ async def get_city_of_neighborhood(id: int, db: AsyncSession = Depends(get_db)):
 async def get_neighborhoods(db: AsyncSession = Depends(get_db)):
     """Gets all neighborhoods."""
     neighborhood_service = NeighborhoodService(db)
-    db_neighborhood = await neighborhood_service.get_all_neighborhoods()
-
-    if not db_neighborhood:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Something went wrong.",
-        )
-
-    return db_neighborhood
+    return await neighborhood_service.get_all_neighborhoods()

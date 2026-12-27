@@ -8,7 +8,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useAsyncAction } from "../hooks/useAsyncAction";
 import { PropertyCreationSchema } from "../schemas/propertySchema";
 import { ErrorContainer } from "../components/errorContainer";
@@ -16,27 +16,48 @@ import { propertyService } from "../services/proprty";
 import { useCurrentUser } from "../contexts/CurrentUser";
 import { useCities } from "../contexts/citiesContext";
 import { useNeighborhoods } from "../contexts/neighborhoodContex";
+import { AuthError } from "../errors";
+
+// The city only narrows down the neighborhoods, so it is not sent to the API.
+type CreatePropertyForm = Omit<
+  PropertyCreationSchema,
+  "user_id" | "neighborhood_id"
+> & {
+  city_id: number | "";
+  neighborhood_id: number | "";
+};
 
 export default function CreatePropertyPage() {
   const {
     register,
+    control,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
-  } = useForm<PropertyCreationSchema>();
+  } = useForm<CreatePropertyForm>({
+    defaultValues: { city_id: "", neighborhood_id: "" },
+  });
 
   const user = useCurrentUser();
 
   const { trigger, error, loading } = useAsyncAction(
-    async (data: PropertyCreationSchema) => {
+    async ({ description, price, area, neighborhood_id }: CreatePropertyForm) => {
+      if (!user) {
+        throw new AuthError();
+      }
+
       await propertyService.createNewProperty({
-        ...data,
-        user_id: user?.userId ?? 1,
+        description,
+        price,
+        area,
+        neighborhood_id: Number(neighborhood_id),
+        user_id: user.userId,
       });
     }
   );
 
-  const selectedCity = watch("area");
+  const selectedCity = watch("city_id");
 
   const { cities } = useCities();
   const { neighborhoods } = useNeighborhoods();
@@ -83,6 +104,7 @@ export default function CreatePropertyPage() {
               type="number"
               margin="normal"
               {...register("price", {
+                valueAsNumber: true,
                 required: "Price is required",
                 min: { value: 1, message: "Price must be greater than 0" },
               })}
@@ -91,41 +113,73 @@ export default function CreatePropertyPage() {
             />
 
             <TextField
-              select
               fullWidth
-              label="City"
+              label="Area (m²)"
+              type="number"
               margin="normal"
-              {...register("area", { required: "City is required" })}
+              {...register("area", {
+                valueAsNumber: true,
+                required: "Area is required",
+                min: { value: 1, message: "Area must be greater than 0" },
+              })}
               error={!!errors.area}
               helperText={errors.area?.message}
-            >
-              {cities.map((city) => (
-                <MenuItem key={`tag-${city.id}`} value={city.id}>
-                  {city.name}
-                </MenuItem>
-              ))}
-            </TextField>
+            />
 
-            {selectedCity && (
-              <TextField
-                select
-                fullWidth
-                label="Neighborhood"
-                margin="normal"
-                {...register("neighborhood_id", {
-                  required: "Neighborhood is required",
-                })}
-                error={!!errors.neighborhood_id}
-                helperText={errors.neighborhood_id?.message}
-              >
-                {neighborhoods
-                  .filter(({ city_id }) => city_id === selectedCity)
-                  .map((neighborhood) => (
-                    <MenuItem key={neighborhood.id} value={neighborhood.id}>
-                      {neighborhood.name}
+            <Controller
+              name="city_id"
+              control={control}
+              rules={{ required: "City is required" }}
+              render={({ field: { ref, onChange, ...field } }) => (
+                <TextField
+                  {...field}
+                  inputRef={ref}
+                  onChange={(event) => {
+                    onChange(event);
+                    setValue("neighborhood_id", "");
+                  }}
+                  select
+                  fullWidth
+                  label="City"
+                  margin="normal"
+                  error={!!errors.city_id}
+                  helperText={errors.city_id?.message}
+                >
+                  {cities.map((city) => (
+                    <MenuItem key={city.id} value={city.id}>
+                      {city.name}
                     </MenuItem>
                   ))}
-              </TextField>
+                </TextField>
+              )}
+            />
+
+            {selectedCity && (
+              <Controller
+                name="neighborhood_id"
+                control={control}
+                rules={{ required: "Neighborhood is required" }}
+                render={({ field: { ref, ...field } }) => (
+                  <TextField
+                    {...field}
+                    inputRef={ref}
+                    select
+                    fullWidth
+                    label="Neighborhood"
+                    margin="normal"
+                    error={!!errors.neighborhood_id}
+                    helperText={errors.neighborhood_id?.message}
+                  >
+                    {neighborhoods
+                      .filter(({ city_id }) => city_id === selectedCity)
+                      .map((neighborhood) => (
+                        <MenuItem key={neighborhood.id} value={neighborhood.id}>
+                          {neighborhood.name}
+                        </MenuItem>
+                      ))}
+                  </TextField>
+                )}
+              />
             )}
 
             <Button
@@ -139,7 +193,13 @@ export default function CreatePropertyPage() {
             </Button>
 
             {!!error && (
-              <ErrorContainer message="Something went wrong while creating the property." />
+              <ErrorContainer
+                message={
+                  error instanceof AuthError
+                    ? "Please log in to post a property."
+                    : "Something went wrong while creating the property."
+                }
+              />
             )}
           </form>
         </CardContent>
