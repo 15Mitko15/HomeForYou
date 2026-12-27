@@ -11,7 +11,7 @@ export class PropertyService {
   }
 
   async getPropertyById(id: number) {
-    return await http.get<PropertySchema>(`/property/${id}`, {});
+    return await http.get<PropertySchema>(`/property/${id}`);
   }
 
   async createNewProperty(body: PropertyWriteSchema) {
@@ -23,7 +23,7 @@ export class PropertyService {
   }
 
   async deleteProperty(id: number) {
-    await http.delete<void>(`/property/${id}`, {});
+    await http.delete<void>(`/property/${id}`);
   }
 }
 

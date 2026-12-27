@@ -1,33 +1,21 @@
-import z from "zod";
-
 // What the API accepts, both to create a property and to edit one.
-export const propertyWriteSchema = z.object({
-  description: z.string(),
-  price: z.number(),
-  area: z.number(),
-  neighborhood_id: z.number(),
-});
+export interface PropertyWriteSchema {
+  description: string;
+  price: number;
+  area: number;
+  neighborhood_id: number;
+}
 
-export type PropertyWriteSchema = z.infer<typeof propertyWriteSchema>;
+export interface PropertySchema extends PropertyWriteSchema {
+  id: number;
+  user_id: number;
+}
 
-export const propertySchema = z.object({
-  id: z.number(),
-  description: z.string(),
-  price: z.number(),
-  area: z.number(),
-  neighborhood_id: z.number(),
-  user_id: z.number(),
-});
-
-export type PropertySchema = z.infer<typeof propertySchema>;
-
-export const propertyPageSchema = z.object({
-  items: z.array(propertySchema),
-  total: z.number(),
+export interface PropertyPageSchema {
+  items: PropertySchema[];
+  total: number;
   // False when there are more matches than `total`, because counting stopped.
-  total_is_exact: z.boolean(),
-  page: z.number(),
-  page_size: z.number(),
-});
-
-export type PropertyPageSchema = z.infer<typeof propertyPageSchema>;
+  total_is_exact: boolean;
+  page: number;
+  page_size: number;
+}

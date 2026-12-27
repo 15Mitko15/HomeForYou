@@ -15,7 +15,7 @@ class UserService:
 
     async def register(self, username: str, email: str, password: str) -> User:
         try:
-            hashed_password = Hash.hash(password)
+            hashed_password = await Hash.hash(password)
             new_user = User(
                 username=username, email=email, hashed_password=hashed_password
             )
@@ -37,7 +37,7 @@ class UserService:
     async def login(self, email: str, password: str) -> User | None:
         """Finds a user by email and checks password correctness."""
         user = await self.find_by_email(email)
-        if not user or not Hash.verify(password, user.hashed_password):
+        if not user or not await Hash.verify(password, user.hashed_password):
             return None  # Return None on failure
         return user
 

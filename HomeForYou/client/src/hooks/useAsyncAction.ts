@@ -34,7 +34,10 @@ export function useAsyncAction<Params extends any[], Result>( // eslint-disable-
 
       throw error
     } finally {
-      setLoading(false)
+      // An older request must not end the loading state of a newer one.
+      if (currentId === requestId.current) {
+        setLoading(false)
+      }
     }
   }, [])
 

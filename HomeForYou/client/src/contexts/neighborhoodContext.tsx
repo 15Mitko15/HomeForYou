@@ -1,11 +1,10 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, ReactNode } from "react";
 import { useAsync } from "../hooks/useAsync";
 import { neighborhoodService } from "../services/neighborhood";
 import { NeighborhoodSchema } from "../schemas/neighborhoodSchemas";
 
 type NeighborhoodsContextType = {
   neighborhoods: NeighborhoodSchema[];
-  reload: () => void;
 };
 
 const NeighborhoodsContext = createContext<
@@ -17,15 +16,13 @@ export const NeighborhoodsProvider = ({
 }: {
   children: ReactNode;
 }) => {
-  const [neighborhoods, setNeighborhoods] = useState<NeighborhoodSchema[]>([]);
-
-  const { reload } = useAsync(async () => {
-    const res = await neighborhoodService.getAllNeighborhoods();
-    setNeighborhoods(res.result);
+  const { data: neighborhoods = [] } = useAsync(async () => {
+    const { result } = await neighborhoodService.getAllNeighborhoods();
+    return result;
   }, []);
 
   return (
-    <NeighborhoodsContext.Provider value={{ neighborhoods, reload }}>
+    <NeighborhoodsContext.Provider value={{ neighborhoods }}>
       {children}
     </NeighborhoodsContext.Provider>
   );

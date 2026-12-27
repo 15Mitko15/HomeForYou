@@ -1,16 +1,8 @@
-import z from "zod";
+export interface LogUser {
+  email: string;
+  password: string;
+}
 
-export const registerUser = z.object({
-  username: z.string(),
-  email: z.email(),
-  password: z.string(),
-});
-
-export type RegisterUser = z.infer<typeof registerUser>;
-
-export const logUser = z.object({
-  email: z.email(),
-  password: z.string(),
-});
-
-export type LogUser = z.infer<typeof logUser>;
+export interface RegisterUser extends LogUser {
+  username: string;
+}

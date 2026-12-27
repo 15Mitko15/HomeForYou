@@ -27,7 +27,7 @@ class AuthService {
   }
 
   private saveToken(bearerToken: string) {
-    const token = bearerToken?.replace("Bearer ", "");
+    const token = bearerToken.replace("Bearer ", "");
     userInfoService.save(token);
   }
 }

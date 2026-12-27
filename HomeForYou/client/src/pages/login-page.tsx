@@ -13,6 +13,7 @@ import { authService } from "../services/auth";
 import { useAsyncAction } from "../hooks/useAsyncAction";
 import { LogUser } from "../schemas/userSchemas";
 import { ErrorContainer } from "../components/errorContainer";
+import { AuthError } from "../errors";
 
 export default function LoginPage() {
   const {
@@ -79,7 +80,13 @@ export default function LoginPage() {
             </Button>
 
             {!!error && (
-              <ErrorContainer message="Email or password are incorrect. Please try again." />
+              <ErrorContainer
+                message={
+                  error instanceof AuthError
+                    ? "Email or password is incorrect. Please try again."
+                    : "Something went wrong. Please try again."
+                }
+              />
             )}
           </form>
 

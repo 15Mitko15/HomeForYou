@@ -12,13 +12,6 @@ class AppException(HTTPException):
         super().__init__(status_code=status_code, detail=message, headers=headers)
 
 
-class BadError(AppException):
-    """Exception raised for a 400 code."""
-
-    def __init__(self, message: str = "Bad request"):
-        super().__init__(400, message)
-
-
 class UnauthorizedError(AppException):
     """Exception raised for a 401 code."""
 

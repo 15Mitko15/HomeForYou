@@ -4,9 +4,12 @@ from typing import Any
 import jwt
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import settings
-from tests.conftest import Account, listing
+from src.models.citiesModel import City
+from src.models.neighborhoodsModel import Neighborhood
+from tests.conftest import Account, RunInDb, listing
 
 SECRET = settings.jwt_secret.get_secret_value()
 
@@ -115,6 +118,34 @@ def test_empty_lists_are_not_errors(client: TestClient, path: str) -> None:
 
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_cities_and_neighborhoods(client: TestClient, run_in_db: RunInDb[None]) -> None:
+    async def add(session: AsyncSession) -> None:
+        varna = City(name="Varna", neighborhoods=[Neighborhood(name="Levski")])
+        session.add(varna)
+        await session.flush()
+        sofia = City(
+            name="Sofia",
+            neighborhoods=[Neighborhood(name="Vitosha"), Neighborhood(name="Lozenec")],
+        )
+        session.add(sofia)
+        await session.commit()
+
+    run_in_db(add)
+
+    def names(path: str) -> list[str]:
+        return [item["name"] for item in client.get(path).json()]
+
+    assert names("/cities/") == ["Sofia", "Varna"]
+    assert names("/neighborhoods/") == ["Levski", "Lozenec", "Vitosha"]
+    assert names("/cities/Sofia/neighborhoods") == ["Lozenec", "Vitosha"]
+    assert client.get("/cities/Nowhere/neighborhoods").status_code == 404
+
+    levski = client.get("/neighborhoods/").json()[0]
+    city = client.get(f"/neighborhoods/{levski['id']}/city").json()
+    assert city == {"id": levski["city_id"], "name": "Varna"}
+    assert client.get("/neighborhoods/999/city").status_code == 404
 
 
 @pytest.mark.parametrize(("property_id", "status"), [(999, 404), (2**31, 422)])

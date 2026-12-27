@@ -1,16 +1,5 @@
-export interface User {
+/** What the access token says about the logged-in user. */
+export interface CurrentUser {
   userId: number;
   username: string;
-  email: string;
-}
-
-export interface RegisterUser {
-  username: string;
-  email: string;
-  password: string;
-}
-
-export enum UserRoles {
-  Guest = "guest",
-  User = "user",
 }

@@ -6,11 +6,9 @@ import {
   useState,
 } from "react";
 import { userInfoService } from "../services/userInfo";
-import { User } from "../types/user";
+import { CurrentUser } from "../types/user";
 
-const UserContext = createContext<
-  Omit<User, "password" | "email"> | null | undefined
->(undefined);
+const UserContext = createContext<CurrentUser | null | undefined>(undefined);
 
 interface CurrentUserProviderProps {
   children: ReactNode;
@@ -27,7 +25,7 @@ export function useCurrentUser() {
 }
 
 export function CurrentUserProvider({ children }: CurrentUserProviderProps) {
-  const [user, setUser] = useState<Omit<User, "password" | "email"> | null>(
+  const [user, setUser] = useState<CurrentUser | null>(
     () => userInfoService.initialUser
   );
 

@@ -2,9 +2,9 @@ import { jwtDecode } from "jwt-decode";
 import { LocalStorageServer } from "./localStorage";
 import { config } from "../config";
 import { AuthError } from "../errors";
-import { User } from "../types/user";
+import { CurrentUser } from "../types/user";
 
-type AuthHandler = (user: Omit<User, "password" | "email"> | null) => void;
+type AuthHandler = (user: CurrentUser | null) => void;
 
 interface TokenPayload {
   sub: string;
@@ -12,15 +12,9 @@ interface TokenPayload {
   exp?: number;
 }
 
-export const LOCAL_STORAGE_USER = config.storage.user;
-
 class UserInfoService {
   private handler: AuthHandler | null = null;
-  private storage: LocalStorageServer<string>;
-
-  constructor() {
-    this.storage = new LocalStorageServer(LOCAL_STORAGE_USER);
-  }
+  private storage = new LocalStorageServer<string>(config.storage.user);
 
   setHandler(handler: AuthHandler | null) {
     this.handler = handler;
@@ -29,15 +23,13 @@ class UserInfoService {
   save(token: string) {
     const user = this.getUserFromToken(token);
 
-    this.handler?.(user);
-
     this.storage.set(token);
+    this.handler?.(user);
   }
 
   clear() {
-    this.handler?.(null);
-
     this.storage.clear();
+    this.handler?.(null);
   }
 
   get initialUser() {
@@ -63,7 +55,7 @@ class UserInfoService {
     return this.storage.get();
   }
 
-  private getUserFromToken(token: string): Omit<User, "password" | "email"> {
+  private getUserFromToken(token: string): CurrentUser {
     const { sub, username } = jwtDecode<TokenPayload>(token);
     const userId = Number(sub);
 

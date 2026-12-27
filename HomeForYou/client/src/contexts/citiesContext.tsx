@@ -1,25 +1,22 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, ReactNode } from "react";
 import { useAsync } from "../hooks/useAsync";
 import { cityService } from "../services/city";
 import { CitySchema } from "../schemas/citySchemas";
 
 type CitiesContextType = {
   cities: CitySchema[];
-  reload: () => void;
 };
 
 const CitiesContext = createContext<CitiesContextType | undefined>(undefined);
 
 export const CitiesProvider = ({ children }: { children: ReactNode }) => {
-  const [cities, setCities] = useState<CitySchema[]>([]);
-
-  const { reload } = useAsync(async () => {
-    const res = await cityService.getAllCities();
-    setCities(res.result);
+  const { data: cities = [] } = useAsync(async () => {
+    const { result } = await cityService.getAllCities();
+    return result;
   }, []);
 
   return (
-    <CitiesContext.Provider value={{ cities, reload }}>
+    <CitiesContext.Provider value={{ cities }}>
       {children}
     </CitiesContext.Provider>
   );

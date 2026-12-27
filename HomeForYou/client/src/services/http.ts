@@ -1,14 +1,11 @@
 import { config } from "../config";
 import {
   AuthError,
-  BadRequestError,
   ConflictError,
   HTTPError,
   NotFoundError,
   ServerError,
-  ValidationError,
 } from "../errors";
-import { authService } from "./auth";
 import { userInfoService } from "./userInfo";
 
 type RequestMethod = "GET" | "POST" | "PUT" | "DELETE";
@@ -25,19 +22,19 @@ interface HTTPOptions {
 type GetHTTPOptions = Omit<HTTPOptions, "body">;
 
 class HTTPService {
-  get<T>(path: string, options: GetHTTPOptions) {
+  get<T>(path: string, options: GetHTTPOptions = {}) {
     return this.request<T>(path, "GET", options);
   }
 
-  post<T>(path: string, options: HTTPOptions) {
+  post<T>(path: string, options: HTTPOptions = {}) {
     return this.request<T>(path, "POST", options);
   }
 
-  put<T>(path: string, options: HTTPOptions) {
+  put<T>(path: string, options: HTTPOptions = {}) {
     return this.request<T>(path, "PUT", options);
   }
 
-  delete<T>(path: string, options: HTTPOptions) {
+  delete<T>(path: string, options: HTTPOptions = {}) {
     return this.request<T>(path, "DELETE", options);
   }
 
@@ -70,15 +67,8 @@ class HTTPService {
     }
 
     if (!res.ok) {
-      if (res.status === 400) {
-        const data = await res.json();
-        if ("fieldErrors" in data && "formErrors" in data) {
-          throw new ValidationError(data.fieldErrors, data.formErrors);
-        }
-        throw new BadRequestError();
-      }
       if (res.status === 401) {
-        authService.logout();
+        userInfoService.clear();
         throw new AuthError();
       }
       if (res.status === 404) {
