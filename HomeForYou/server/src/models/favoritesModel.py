@@ -1,6 +1,6 @@
 """Favorite model"""
 
-from sqlalchemy import ForeignKey, Integer, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, Integer, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
@@ -14,6 +14,8 @@ class Favorite(Base):
         UniqueConstraint(
             "user_id", "property_id", name="uq_favorites_user_id_property_id"
         ),
+        # Without it, deleting a property scans every favorite.
+        Index("ix_favorites_property_id", "property_id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

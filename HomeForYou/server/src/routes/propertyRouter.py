@@ -8,6 +8,7 @@ from src.dependencies import CurrentUser
 from src.errors import PropertyNotFoundError
 from src.schemas.common import DbId
 from src.schemas.propertySchema import (
+    MAX_RESULTS,
     PropertyPage,
     PropertyRead,
     PropertySearch,
@@ -39,7 +40,8 @@ async def search_properties(
     items, total = await PropertyService(db).search(search)
     return {
         "items": items,
-        "total": total,
+        "total": min(total, MAX_RESULTS),
+        "total_is_exact": total <= MAX_RESULTS,
         "page": search.page,
         "page_size": search.page_size,
     }

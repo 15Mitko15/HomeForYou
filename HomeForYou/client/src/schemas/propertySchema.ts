@@ -24,6 +24,8 @@ export type PropertySchema = z.infer<typeof propertySchema>;
 export const propertyPageSchema = z.object({
   items: z.array(propertySchema),
   total: z.number(),
+  // False when there are more matches than `total`, because counting stopped.
+  total_is_exact: z.boolean(),
   page: z.number(),
   page_size: z.number(),
 });

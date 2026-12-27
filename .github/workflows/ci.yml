@@ -30,7 +30,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: black --check .
       - run: isort --check .
-      - run: pylint main.py seed.py src tests
+      - run: pylint main.py seed.py src tests benchmarks
       - run: mypy .
       # The tests start their own PostgreSQL with Testcontainers.
       - run: pytest

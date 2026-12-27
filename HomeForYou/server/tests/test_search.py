@@ -70,16 +70,26 @@ def test_filters(
     assert body["total"] == len(expected)
 
 
-@pytest.mark.parametrize(
-    ("page", "expected"), [(1, [4, 3, 2]), (2, [1]), (3, []), (2**31 - 1, [])]
-)
+@pytest.mark.parametrize(("page", "expected"), [(1, [4, 3, 2]), (2, [1]), (3, [])])
 def test_pages(client: TestClient, page: int, expected: list[int]) -> None:
     body: dict[str, Any] = client.get(
         "/property/", params={"page": page, "page_size": 3}
     ).json()
 
     assert [item["id"] for item in body.pop("items")] == expected
-    assert body == {"total": 4, "page": page, "page_size": 3}
+    assert body == {"total": 4, "total_is_exact": True, "page": page, "page_size": 3}
+
+
+@pytest.mark.parametrize(("limit", "exact"), [(3, False), (4, True)])
+def test_count_stops_at_the_limit(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, limit: int, exact: bool
+) -> None:
+    monkeypatch.setattr("src.services.propertyService.MAX_RESULTS", limit)
+    monkeypatch.setattr("src.routes.propertyRouter.MAX_RESULTS", limit)
+
+    body = client.get("/property/").json()
+
+    assert (body["total"], body["total_is_exact"]) == (limit, exact)
 
 
 @pytest.mark.parametrize(
@@ -88,6 +98,7 @@ def test_pages(client: TestClient, page: int, expected: list[int]) -> None:
         {"page": 0},
         {"page_size": 0},
         {"page_size": 101},
+        {"page": 101, "page_size": 100},
         {"max_price": "cheap"},
         {"min_price": -1},
         {"city_id": 2**31},

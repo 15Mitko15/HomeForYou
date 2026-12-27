@@ -2,7 +2,7 @@
 
 from typing import List, Optional
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, Select, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,7 +15,55 @@ from src.models.favoritesModel import Favorite
 from src.models.neighborhoodsModel import Neighborhood
 from src.models.propertiesModel import Property
 from src.models.usersModel import User
-from src.schemas.propertySchema import PropertySearch, PropertyWrite
+from src.schemas.propertySchema import MAX_RESULTS, PropertySearch, PropertyWrite
+
+
+def search_filters(search: PropertySearch) -> list[ColumnElement[bool]]:
+    """Turn the filters that were given into SQL conditions."""
+    filters: list[ColumnElement[bool]] = []
+    if search.city_id is not None:
+        filters.append(
+            Property.neighborhood_id.in_(
+                select(Neighborhood.id).filter(Neighborhood.city_id == search.city_id)
+            )
+        )
+    if search.neighborhood_id is not None:
+        filters.append(Property.neighborhood_id == search.neighborhood_id)
+    if search.min_price is not None:
+        filters.append(Property.price >= search.min_price)
+    if search.max_price is not None:
+        filters.append(Property.price <= search.max_price)
+    if search.min_area is not None:
+        filters.append(Property.area >= search.min_area)
+    if search.max_area is not None:
+        filters.append(Property.area <= search.max_area)
+    return filters
+
+
+def page_query(search: PropertySearch) -> Select[Property]:
+    """Select one page of matches, newest first."""
+    return (
+        select(Property)
+        .filter(*search_filters(search))
+        .order_by(Property.id.desc())
+        .offset((search.page - 1) * search.page_size)
+        .limit(search.page_size)
+    )
+
+
+def count_query(search: PropertySearch) -> Select[int]:
+    """Count the matches, but stop just past MAX_RESULTS.
+
+    An exact count has to visit every match, and that was the slowest part of
+    a search. See docs/search-benchmark.md.
+    """
+    matches = (
+        select(Property.id)
+        .filter(*search_filters(search))
+        .limit(MAX_RESULTS + 1)
+        .subquery()
+    )
+    return select(func.count()).select_from(matches)
 
 
 class PropertyService:
@@ -33,37 +81,12 @@ class PropertyService:
         return result.scalars().first()
 
     async def search(self, search: PropertySearch) -> tuple[list[Property], int]:
-        """Get one page of matching properties, newest first, and the total count."""
-        filters: list[ColumnElement[bool]] = []
-        if search.city_id is not None:
-            filters.append(
-                Property.neighborhood_id.in_(
-                    select(Neighborhood.id).filter(
-                        Neighborhood.city_id == search.city_id
-                    )
-                )
-            )
-        if search.neighborhood_id is not None:
-            filters.append(Property.neighborhood_id == search.neighborhood_id)
-        if search.min_price is not None:
-            filters.append(Property.price >= search.min_price)
-        if search.max_price is not None:
-            filters.append(Property.price <= search.max_price)
-        if search.min_area is not None:
-            filters.append(Property.area >= search.min_area)
-        if search.max_area is not None:
-            filters.append(Property.area <= search.max_area)
+        """Get one page of matches, newest first, and how many there are.
 
-        total = await self.db.scalar(
-            select(func.count()).select_from(Property).filter(*filters)
-        )
-        result = await self.db.execute(
-            select(Property)
-            .filter(*filters)
-            .order_by(Property.id.desc())
-            .offset((search.page - 1) * search.page_size)
-            .limit(search.page_size)
-        )
+        The count stops at MAX_RESULTS + 1, which means "more than MAX_RESULTS".
+        """
+        total = await self.db.scalar(count_query(search))
+        result = await self.db.execute(page_query(search))
         return list(result.scalars().all()), total or 0
 
     async def get_users_that_put_property_in_favorites(

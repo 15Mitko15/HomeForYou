@@ -15,6 +15,8 @@ import { filtersFromUrl, withoutEmpty } from "../schemas/searchFilters";
 import { propertyService } from "../services/property";
 
 const PAGE_SIZE = 10;
+// The API only pages through the first 10,000 results.
+const MAX_PAGE = 10_000 / PAGE_SIZE;
 
 const styles = makeStyles({
   heroBox: {
@@ -42,7 +44,8 @@ export default function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = filtersFromUrl(searchParams);
   const query = withoutEmpty(filters);
-  const page = Math.max(1, Math.trunc(Number(searchParams.get("page"))) || 1);
+  const requestedPage = Math.trunc(Number(searchParams.get("page"))) || 1;
+  const page = Math.min(Math.max(1, requestedPage), MAX_PAGE);
 
   const { data, loading, error, reload } = useAsync(async () => {
     const { result } = await propertyService.search({
@@ -95,7 +98,7 @@ export default function HomePage() {
           <Typography color="text.secondary">
             {data.total === 0
               ? "No properties found."
-              : `${data.total.toLocaleString("en-US")} found`}
+              : `${data.total.toLocaleString("en-US")}${data.total_is_exact ? "" : "+"} found`}
           </Typography>
         )}
 

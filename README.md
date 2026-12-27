@@ -59,6 +59,7 @@ HomeForYou/
 │   ├── seed.py            cities, neighbourhoods and optional demo data
 │   ├── migrations/        Alembic migrations
 │   ├── tests/             pytest tests
+│   ├── benchmarks/        search benchmark with a million listings
 │   └── src/
 │       ├── routes/        HTTP layer, one router per resource
 │       ├── services/      business logic and database access
@@ -91,9 +92,9 @@ Routes stay thin and call a service, and services own all database access. This 
 
 **Conflicts are left to the database.** Registration doesn't look up the email first, because two requests could both pass that check. It inserts the user and turns the unique constraint error into a 409.
 
-**Search runs in PostgreSQL.** A page holds at most 100 listings, and a misspelled filter gets a 422 instead of silently returning everything.
+**Search stays fast with a million listings.** I measured first, and the slow part wasn't fetching a page but counting the matches, which scanned the whole table every time. So the count now stops at 10,000, and three indexes cover the filters. Searches that took 38 to 125 ms now take under 5 ms. The indexes make adding listings slower, which suits an app that is searched far more often than it is written to. The numbers, query plans and trade-offs are in [docs/search-benchmark.md](docs/search-benchmark.md).
 
-**Known limits.** Pages use `OFFSET`, which gets slower the deeper you go, and the search columns have no indexes yet. There is no rate limit on login.
+**Known limits.** You can page through the first 10,000 results only, and the total above that shows as "10,000+". There is no rate limit on login.
 
 ## API
 
@@ -151,10 +152,11 @@ pytest
 
 Docker must be running, because the tests start a throwaway PostgreSQL and build it with the real migrations. They never touch your own database. They cover expired, forged and missing tokens, posting as another user, changing someone else's listing, private favourites, search filters, duplicate registration, invalid input and the database constraints.
 
+To repeat the search benchmark, run `python -m benchmarks.search`. It takes about a minute.
+
 GitHub Actions runs the tests, mypy, the linters and the frontend build on every push and pull request.
 
 ## What I would add next
 
-- Measure the search with a million listings, then add the indexes it needs
 - Photos for listings
 - A rate limit on login
